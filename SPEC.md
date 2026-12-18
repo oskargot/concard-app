@@ -32,8 +32,8 @@ From the questions on the design board.
 
 1. **Sign-in:** an emailed code by default, with an optional password, the same as Planit. (Decided)
 2. **Cooldown:** 24 hours before you can collect the same person again. The code says 72 hours today, in two places (see Collecting). (Decided)
-3. **Cards:** 5 cards per person, and only one on display at a time. (Decided)
-4. **Paid things:** Oskar asked what each Shop option meant. The three options are written up under Money, still Open.
+3. **Cards:** only one on display at a time. 2 cards on a free account, 5 with Plus (see Money). (Decided)
+4. **Paid things:** decided later the same day, after talking through each Shop option. See Money. (Decided)
 5. **concard.me:** just a landing page plus each person's `/username` page. More can be added later. (Decided)
 6. **Database changes:** once the Supabase project is restored, they're saved into this repo so the database can be rebuilt from it. (Decided)
 
@@ -85,7 +85,8 @@ The same as Planit's.
 
 ## Cards (Decided, Dec 18)
 
-- **5 cards per person, one on display.** Your QR code always shows the card on display.
+- **2 cards free, 5 with Plus, one on display.** Your QR code always shows the card on display. Everyone gets 5 while Concard is being tested. (Decided, Dec 18)
+- **A card is a role, not a look.** A plain card, a cosplay card and a shop card are separate cards with separate tiers. Restyling one card for a new cosplay keeps its tier, because it's still the same card. The owner decides what counts as one card by making separate ones. (Decided, Dec 18)
 - **The card switcher** (board: "Card switcher") is a sheet from My card listing your cards, with **New card** and **Edit**. Press and hold a card to rename, copy or delete it. (Proposed)
 - **Collected cards are snapshots.** A collected card keeps how it looked when you last met, even if its owner edits or deletes it. Your `/username` page shows your card as it is now. (Decided)
 - **Card fields:** photo, display name, username, pronouns, bio, links, affiliation. (As built)
@@ -97,7 +98,8 @@ The same as Planit's.
   - the app: `COLLECT_COOLDOWN_MS` in `src/lib/collect.ts`.
 - **Offline first:** a scan shows the card's back straight away and queues. When the phone is back online the scan syncs, and the new card waits face down in the binder to be flipped (board: "New card reveal"). (As built)
 - **Tiers:** Plain → Glitter → Cosmic → Mosaic, earned by meeting again. Separate from the edge colour, which the owner picks. (Decided)
-  - **(Open) Per card or per person?** Oskar's notes say tiers build per card: meeting someone's cosplay card three times upgrades only that card, and a different card of theirs starts again at Plain. The code counts every collect between two people, whichever card was on display. Pick one before the card switcher is built, since that's when it starts to matter.
+  - **Per card, not per person (Decided, Dec 18).** Meeting someone's cosplay card three times upgrades only that card; a different card of theirs starts again at Plain. It counts for whatever they're at the con as that time. PR #30 changes the code to match, and the binder shows one entry per card.
+  - The 24 hours stays per person, so switching cards can't be used to collect someone again early.
 - **Trades:** a trade is two people collecting each other, with no separate trade step. (Decided in `DESIGN.md`) Both cards get a Traded badge. (Proposed)
 - **A collected card's screen** (board: "A card in your binder") shows the tier, how many times you've met, first and last met, the next upgrade, and a link to their card today. The overflow menu holds remove, block and report.
 
@@ -138,17 +140,30 @@ Apple's rules for apps where people share content (guideline 1.2) require a way 
 
 As built: see `docs/stickers/HANDOFF.md` (the sticker spec) and `docs/stickers/PROGRESS.md`. Waiting on Oskar: applying the migrations (now part of Phase 1), uploading the art, checking on a phone, and the two web decisions listed there.
 
-## Money (Open)
+## Money (Decided, Dec 18)
 
 Free for everyone while Concard is being tested. Later, Oskar's plan for his apps: a cheap, unobtrusive subscription and a pricier one-time purchase. (Decided, Dec 17)
 
-Rules for every option (Proposed): nothing paid changes how collecting works; plain cards, earned stickers and the 24 hours stay free; no random paid packs, ever; no paid card slots, since everyone gets 5.
+The aim (Oskar, Dec 18): the free account stays fully usable, since paying for the database is his cost, not the user's. Plus is there for flexibility, like subscribing only for con season, and there should be a clear reason to stay subscribed, not a loophole of subscribing for a month and leaving.
 
-The board's Shop showed three options, with [PRICE] placeholders:
+Rules for every option (Decided): nothing paid changes how collecting works; plain cards, earned stickers and the 24 hours stay free; no random paid packs, ever; nothing cosmetic is exclusive, so anyone can get everything by earning, buying or subscribing. The one exception is collab stickers, which can be limited to the collab's run.
 
-1. **Concard Plus:** the cheap monthly subscription. Extra card faces and edges, and animated foil on your concard.me page. (The board also listed more card slots; dropped, per the rule above.)
-2. **Founder pack:** the pricier one-time purchase. Everything in Plus for good, plus an edge only early buyers get.
-3. **Sticker sets:** buy a fixed set, seeing every sticker first. Catch: the design doc says every sticker can also be earned for free, so a set is either a shortcut or holds stickers that can't be earned. Oskar's call.
+1. **Concard Plus:** the cheap subscription, monthly. What it gives:
+   - 5 cards instead of 2.
+   - Animated foil on your concard.me page.
+   - Extra sticker draws each month, on top of the ones earned by meeting people.
+   - Early access to new sticker sets, before they open to everyone.
+   - The last two need a steady flow of new stickers. Oskar draws them, maybe with a commissioned artist later.
+2. **Founder pack:** the pricier one-time purchase. Plus for good. No exclusive edge. (Decided)
+3. **Sticker sets:** buy a fixed set, seeing every sticker first. A set is a shortcut: every sticker in it can also come from a free draw. For people who'd rather pay for something they're sure to like than draw for it. (Decided)
+
+### When Plus ends (Decided, Dec 18)
+
+- Nothing is deleted. The person picks which 2 cards stay active. The screen says plainly that the other cards are frozen, not deleted, and come back if they subscribe again.
+- **Frozen cards** are greyed out. They can be viewed but not edited or put on display, and there's no swapping a frozen card for an active one while unsubscribed.
+- Getting around the limit should take a second account, not subscribing once and leaving.
+- Copies of their cards already in other people's binders don't change, since collected cards are snapshots.
+- **(Proposed, later) Snapshot history:** save a card's look (face, stickers, settings) as a snapshot, as many as you like, and put any snapshot back onto one of your active cards. The card keeps its own tier, so a snapshot brings back a look, not a card's meetings. That keeps it generous for someone with one card and many cosplays, without undoing the limit: separate tiers stay the Plus perk. Worth building after the first release, not before.
 
 Purchases go through RevenueCat, which needs Concard's own build, so they come with the App Store phase.
 
@@ -173,8 +188,8 @@ Each phase ends in something Oskar can try. Each step is its own pull request fo
    - An email sender, then sign-in with a code and the optional password.
    - Gate: a new account made with a code reaches its first card without help.
 3. **More than one card**
-   - The tier question settled (per card or per person).
-   - The card switcher: 5 cards, one on display.
+   - Tiers per card (PR #30).
+   - The card switcher: one card on display (5 for everyone during testing).
    - A collected card's own screen; reveal polish.
    - Gate: switching cards changes what a scan collects, and old collects keep their snapshot.
 4. **Safety**
@@ -199,14 +214,15 @@ Each phase ends in something Oskar can try. Each step is its own pull request fo
 7. **Testing with real people, then the App Store**
    - The $99 account, Concard's own build, TestFlight testers.
    - Phone notifications; Sign in with Apple.
-   - Purchases, once the Money options are decided.
+   - Purchases: Plus and the Founder pack, then sticker sets. The 2-card free limit, and freezing cards when Plus ends.
    - Privacy policy, age rating, store listing.
    - Check the name on the App Store first, since app names get crowded.
 
 ## Decisions and gaps
 
-- **Open:** tiers per card or per person (Collecting).
-- **Open:** which Money options to keep.
+- **Decided:** tiers build per card (Collecting).
+- **Decided:** Money, including what happens when Plus ends.
+- **Proposed, later:** snapshot history (Money).
 - **Open:** minimum age (Safety).
 - **Proposed:** keep the site in SvelteKit.
 - **Proposed:** buy concard.me before anyone else shares a QR code.
