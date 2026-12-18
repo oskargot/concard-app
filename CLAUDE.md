@@ -12,6 +12,8 @@ changes there, not here. On this machine it is checked out at `../concard-web/co
 **SvelteKit 2 with Svelte 5**, TypeScript, Tailwind v4, Netlify adapter, pnpm (not on PATH —
 `npx pnpm@10.33.0 …`). Its checks are `pnpm check`, `pnpm lint` and `pnpm test`.
 
+`SPEC.md` is the plan: what's decided, what to build next and the roadmap through release.
+
 Run all commands from this directory (`concard-app/`, the Git repository root).
 
 ## Commands
