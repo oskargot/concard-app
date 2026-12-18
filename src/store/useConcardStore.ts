@@ -231,8 +231,10 @@ export const useConcardStore = create<ConcardState>()(
 					const live = opts?.live ?? false;
 					const base =
 						live && state.demo_binder ? withoutDemos(withoutPlaceholder) : withoutPlaceholder;
+					// Tiers build per card, so a new collect merges into the entry
+					// for that same card, never into another card of the same person.
 					const current = card.owner_id
-						? base.find((item) => item.owner_id === card.owner_id)
+						? base.find((item) => item.owner_id === card.owner_id && item.card_id === card.card_id)
 						: undefined;
 					const merged: CollectedCard = current
 						? {

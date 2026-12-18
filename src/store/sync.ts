@@ -76,16 +76,31 @@ function demoCardFor(scan: PendingScan): CollectedCard {
 	};
 }
 
-/** How many times I've collected this person before, for `tiers.ts`'s ladder.
- *  `collect_card()` records one row per collect, not a running total. */
-async function meetingCountFor(collectorId: string, ownerId: string): Promise<number> {
+/** How many times I've collected this card, for `tiers.ts`'s ladder.
+ *  Tiers build per card, not per person: someone's cosplay card and their
+ *  shop card each climb on their own. `collect_card()` records one row per
+ *  collect, not a running total. A row whose card was deleted has no card id,
+ *  so those fall back to counting the person's card-less rows. */
+async function meetingCountFor(
+	collectorId: string,
+	ownerId: string,
+	cardId: string | null
+): Promise<number> {
 	if (!supabase) return 1;
-	const { count } = await supabase
+	let query = supabase
 		.from('collections')
 		.select('id', { count: 'exact', head: true })
 		.eq('collector_id', collectorId)
 		.eq('owner_id', ownerId);
+	query = cardId ? query.eq('card_id', cardId) : query.is('card_id', null);
+	const { count } = await query;
 	return count ?? 1;
+}
+
+/** The binder key for one collected card: its card id, or the person's id
+ *  for rows whose card has since been deleted. */
+function binderKeyFor(ownerId: string, cardId: string | null): string {
+	return cardId ?? `${ownerId}:no-card`;
 }
 
 /** Permanent for this scan — retrying without a new attempt by the user can't
@@ -150,7 +165,11 @@ export async function syncPendingScans() {
 					view,
 					typeof cardId === 'string' ? cardId : scan.username
 				);
-				const meetingCount = await meetingCountFor(collectorId, ownerId);
+				const meetingCount = await meetingCountFor(
+					collectorId,
+					ownerId,
+					typeof cardId === 'string' ? cardId : null
+				);
 				const collectedAt =
 					typeof result.collected_at === 'string' ? result.collected_at : scan.scanned_at;
 
@@ -223,17 +242,21 @@ export async function fetchMyCollections() {
 	const { data, error } = result;
 	if (error || !data) return;
 
-	const byOwner = new Map<string, typeof data>();
+	// One binder entry per card, not per person, so each card's tier counts
+	// only the times that card was collected.
+	const byCard = new Map<string, typeof data>();
 	for (const row of data) {
-		const list = byOwner.get(row.owner_id);
+		const key = binderKeyFor(row.owner_id, row.card_id);
+		const list = byCard.get(key);
 		if (list) list.push(row);
-		else byOwner.set(row.owner_id, [row]);
+		else byCard.set(key, [row]);
 	}
 
 	const cards: CollectedCard[] = [];
-	for (const [ownerId, rows] of byOwner) {
+	for (const [key, rows] of byCard) {
 		// Rows arrive newest-first from the query above.
 		const latest = rows[0];
+		const ownerId = latest.owner_id;
 		const oldest = rows[rows.length - 1];
 		const { view } = snapshotToView(latest.card_snapshot);
 		const grants = (latest as unknown as { collection_sticker_grants?: unknown[] })
@@ -252,7 +275,7 @@ export async function fetchMyCollections() {
 		const cachedView = await cachePhoto(view, latest.card_id ?? ownerId);
 		const meetingCount = rows.length;
 		cards.push({
-			id: ownerId,
+			id: key,
 			card_id: latest.card_id,
 			owner_id: ownerId,
 			view: cachedView,
